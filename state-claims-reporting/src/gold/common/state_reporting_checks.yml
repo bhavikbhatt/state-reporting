@@ -1,0 +1,57 @@
+# DQX Quality Checks — Gold Layer State Reporting
+# Applied to all state-specific gold tables before final output
+
+# ── Required Encounter Fields ────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - claim_id
+      - member_id
+      - provider_npi
+      - service_date
+      - state_code
+
+# ── Financial Integrity ──────────────────────────────────────
+- name: paid_amount_non_negative
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "paid_amount IS NULL OR paid_amount >= 0"
+      msg: "paid_amount must be non-negative in reporting output"
+
+- name: allowed_amount_non_negative
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "allowed_amount IS NULL OR allowed_amount >= 0"
+      msg: "allowed_amount must be non-negative in reporting output"
+
+# ── Member–Provider Linkage ──────────────────────────────────
+- name: provider_npi_valid_format
+  criticality: error
+  check:
+    function: regex_match
+    arguments:
+      column: provider_npi
+      regex: "^\\d{10}$"
+      negate: false
+
+# ── Date Sanity ──────────────────────────────────────────────
+- name: service_date_reasonable
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "service_date >= '2020-01-01' AND service_date <= CURRENT_DATE()"
+      msg: "service_date must be between 2020-01-01 and today"
+
+# ── Diagnosis Code Present ───────────────────────────────────
+- name: primary_diagnosis_present
+  criticality: warn
+  check:
+    function: is_not_null_and_not_empty
+    arguments:
+      column: primary_diagnosis_code

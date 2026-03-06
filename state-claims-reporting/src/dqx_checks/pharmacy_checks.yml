@@ -1,0 +1,119 @@
+# DQX Quality Checks — Pharmacy Domain
+
+# ── Primary Key ──────────────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    arguments:
+      column: rx_claim_id
+
+- criticality: error
+  check:
+    function: is_unique
+    arguments:
+      columns:
+        - rx_claim_id
+
+# ── Required Fields ──────────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - member_id
+      - prescriber_npi
+      - fill_date
+      - ndc_code
+
+- criticality: warn
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - drug_name
+      - pharmacy_npi
+      - days_supply
+
+# ── NDC Code Format (11 digits) ──────────────────────────────
+- name: ndc_eleven_digits
+  criticality: error
+  check:
+    function: regex_match
+    arguments:
+      column: ndc_code
+      regex: "^\\d{11}$"
+      negate: false
+
+# ── NPI Format ───────────────────────────────────────────────
+- name: prescriber_npi_format
+  criticality: error
+  check:
+    function: regex_match
+    arguments:
+      column: prescriber_npi
+      regex: "^\\d{10}$"
+      negate: false
+
+# ── Date Validations ─────────────────────────────────────────
+- name: fill_date_format
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "fill_date IS NULL OR TRY_TO_TIMESTAMP(fill_date, 'yyyy-MM-dd') IS NOT NULL"
+      msg: "fill_date must be in yyyy-MM-dd format"
+
+- name: fill_date_not_future
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: "fill_date IS NULL OR TO_DATE(fill_date) <= CURRENT_DATE()"
+      msg: "fill_date should not be in the future"
+
+# ── Quantity & Supply ────────────────────────────────────────
+- name: quantity_positive
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "quantity_dispensed IS NULL OR CAST(quantity_dispensed AS DECIMAL(10,2)) > 0"
+      msg: "quantity_dispensed must be positive"
+
+- name: days_supply_range
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: "days_supply IS NULL OR (CAST(days_supply AS INT) BETWEEN 1 AND 365)"
+      msg: "days_supply should be between 1 and 365"
+
+# ── Financial Fields ─────────────────────────────────────────
+- name: ingredient_cost_positive
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: "ingredient_cost IS NULL OR CAST(ingredient_cost AS DECIMAL(12,2)) >= 0"
+      msg: "ingredient_cost must be non-negative"
+
+- name: total_amount_positive
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "total_amount IS NULL OR CAST(total_amount AS DECIMAL(12,2)) >= 0"
+      msg: "total_amount must be non-negative"
+
+# ── Pharmacy Type ────────────────────────────────────────────
+- name: pharmacy_type_valid
+  criticality: warn
+  check:
+    function: is_in_list
+    arguments:
+      column: pharmacy_type
+      allowed:
+        - "Retail"
+        - "Mail Order"
+        - "Specialty"
+        - "Long-Term Care"
+        - "Hospital"
+        - "Clinic"

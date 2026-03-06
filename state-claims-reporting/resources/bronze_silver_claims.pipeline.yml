@@ -1,0 +1,46 @@
+resources:
+  pipelines:
+    bronze_silver_claims:
+      name: "[${bundle.target}] Claims ETL - Claims"
+
+      catalog: ${var.catalog}
+      target: ${var.silver_schema}
+
+      libraries:
+        - glob:
+            include: ../src/bronze_to_silver/transformations/**
+
+      root_path: ../src/bronze_to_silver
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+      development: true
+
+      configuration:
+        domain: "claims"
+
+        landing_path: "${var.landing_volume_base}/claims"
+        landing_format: "csv"
+        landing_schema_hints: >-
+          claim_id STRING, member_id STRING, provider_npi STRING,
+          service_date STRING, paid_date STRING, claim_type STRING,
+          place_of_service STRING, procedure_code STRING, procedure_modifier STRING,
+          diagnosis_code_1 STRING, diagnosis_code_2 STRING, diagnosis_code_3 STRING,
+          diagnosis_code_4 STRING, revenue_code STRING, drg_code STRING,
+          billed_amount STRING, allowed_amount STRING, paid_amount STRING,
+          copay_amount STRING, coinsurance_amount STRING, deductible_amount STRING,
+          claim_status STRING, adjudication_date STRING, denial_reason STRING,
+          auth_number STRING, referring_npi STRING, billing_npi STRING,
+          service_units STRING, ndc_code STRING, state_code STRING
+
+        schema_location_base: "${var.schema_location_base}"
+        bronze_schema: "${var.bronze_schema}"
+        silver_schema: "${var.silver_schema}"
+        quarantine_schema: "${var.quarantine_schema}"
+        dqx_checks_path: "${var.dqx_checks_base}/claims_checks.yml"
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"

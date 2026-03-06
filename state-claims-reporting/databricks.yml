@@ -1,0 +1,54 @@
+bundle:
+  name: state-claims-reporting
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    default: "claims_dev"
+  bronze_schema:
+    default: "bronze"
+  silver_schema:
+    default: "silver"
+  gold_schema:
+    default: "gold"
+  quarantine_schema:
+    default: "quarantine"
+  warehouse_id:
+    lookup:
+      warehouse: "Shared SQL Warehouse"
+  landing_volume_base:
+    description: "Base path for raw landing files in Unity Catalog Volumes"
+    default: "/Volumes/claims_dev/landing"
+  dqx_checks_base:
+    description: "Workspace path to DQX check YAML files"
+    default: "/Workspace/${workspace.current_user.userName}/state-claims-reporting/src/dqx_checks"
+  schema_location_base:
+    description: "Volume path for Auto Loader schema metadata"
+    default: "/Volumes/${var.catalog}/${var.silver_schema}/pipeline_metadata/schemas"
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      profile: dev-profile
+    variables:
+      catalog: "claims_dev"
+      landing_volume_base: "/Volumes/claims_dev/landing"
+
+  staging:
+    workspace:
+      profile: staging-profile
+    variables:
+      catalog: "claims_staging"
+      landing_volume_base: "/Volumes/claims_staging/landing"
+
+  prod:
+    mode: production
+    workspace:
+      profile: prod-profile
+    variables:
+      catalog: "claims_prod"
+      landing_volume_base: "/Volumes/claims_prod/landing"

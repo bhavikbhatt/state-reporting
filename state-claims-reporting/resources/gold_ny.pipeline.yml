@@ -1,0 +1,35 @@
+resources:
+  pipelines:
+    gold_ny:
+      name: "[${bundle.target}] Claims Gold - New York"
+
+      catalog: ${var.catalog}
+      target: ${var.gold_schema}
+
+      libraries:
+        - glob:
+            include: ../src/gold/ny/transformations/**
+
+      root_path: ../src/gold/ny
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+      development: true
+
+      configuration:
+        state_code: "NY"
+        state_name: "New York"
+        silver_schema: "${var.silver_schema}"
+        gold_schema: "${var.gold_schema}"
+        dqx_checks_path: "${var.dqx_checks_base}/../gold/common/state_reporting_checks.yml"
+
+        # NY-specific reporting requirements
+        ny_encounter_rate_floor: "0.80"
+        ny_timely_filing_days: "90"
+        ny_include_managed_care: "true"
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"

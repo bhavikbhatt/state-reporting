@@ -1,0 +1,35 @@
+resources:
+  pipelines:
+    gold_ca:
+      name: "[${bundle.target}] Claims Gold - California"
+
+      catalog: ${var.catalog}
+      target: ${var.gold_schema}
+
+      libraries:
+        - glob:
+            include: ../src/gold/ca/transformations/**
+
+      root_path: ../src/gold/ca
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+      development: true
+
+      configuration:
+        state_code: "CA"
+        state_name: "California"
+        silver_schema: "${var.silver_schema}"
+        gold_schema: "${var.gold_schema}"
+        dqx_checks_path: "${var.dqx_checks_base}/../gold/common/state_reporting_checks.yml"
+
+        # CA-specific: Medi-Cal encounter reporting
+        ca_medi_cal_plan_ids: "H0544,H2168,H5928"
+        ca_timely_filing_days: "180"
+        ca_include_carve_outs: "true"
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"

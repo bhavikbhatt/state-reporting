@@ -1,0 +1,96 @@
+# DQX Quality Checks — Member Domain
+# Criticality: "error" = row quarantined, "warn" = row passes but flagged
+
+# ── Primary Key ──────────────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    arguments:
+      column: member_id
+
+- criticality: error
+  check:
+    function: is_unique
+    arguments:
+      columns:
+        - member_id
+
+# ── Required Demographics ────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - first_name
+      - last_name
+      - date_of_birth
+
+- criticality: warn
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - gender
+      - state
+      - zip_code
+
+# ── Date Formats ─────────────────────────────────────────────
+- name: dob_valid_format
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "date_of_birth IS NULL OR TRY_TO_TIMESTAMP(date_of_birth, 'yyyy-MM-dd') IS NOT NULL"
+      msg: "date_of_birth must be in yyyy-MM-dd format"
+
+- name: enrollment_start_valid
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "enrollment_start_date IS NULL OR TRY_TO_TIMESTAMP(enrollment_start_date, 'yyyy-MM-dd') IS NOT NULL"
+      msg: "enrollment_start_date must be in yyyy-MM-dd format"
+
+# ── Value Ranges ─────────────────────────────────────────────
+- name: gender_valid_values
+  criticality: warn
+  check:
+    function: is_in_list
+    arguments:
+      column: gender
+      allowed:
+        - "M"
+        - "F"
+        - "U"
+        - "Male"
+        - "Female"
+        - "Unknown"
+
+- name: eligibility_valid_values
+  criticality: error
+  check:
+    function: is_in_list
+    arguments:
+      column: eligibility_status
+      allowed:
+        - "Active"
+        - "Inactive"
+        - "Pending"
+        - "Terminated"
+
+# ── State Code ───────────────────────────────────────────────
+- name: state_code_length
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: "state IS NULL OR LENGTH(TRIM(state)) = 2"
+      msg: "state must be a 2-character code"
+
+# ── SSN Format (if present) ──────────────────────────────────
+- name: ssn_format
+  criticality: warn
+  check:
+    function: regex_match
+    arguments:
+      column: ssn
+      regex: "^(\\d{3}-\\d{2}-\\d{4}|\\d{9})$"
+      negate: false

@@ -1,0 +1,94 @@
+# DQX Quality Checks — Provider Domain
+
+# ── Primary Key ──────────────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    arguments:
+      column: npi
+
+- criticality: error
+  check:
+    function: is_unique
+    arguments:
+      columns:
+        - npi
+
+# ── NPI Format ───────────────────────────────────────────────
+- name: npi_ten_digits
+  criticality: error
+  check:
+    function: regex_match
+    arguments:
+      column: npi
+      regex: "^\\d{10}$"
+      negate: false
+
+# ── Required Fields ──────────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - provider_type
+      - state
+
+- criticality: warn
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - specialty
+      - taxonomy_code
+      - zip_code
+
+# ── Value Ranges ─────────────────────────────────────────────
+- name: provider_type_valid
+  criticality: error
+  check:
+    function: is_in_list
+    arguments:
+      column: provider_type
+      allowed:
+        - "Individual"
+        - "Organization"
+
+- name: network_status_valid
+  criticality: warn
+  check:
+    function: is_in_list
+    arguments:
+      column: network_status
+      allowed:
+        - "In-Network"
+        - "Out-of-Network"
+        - "Preferred"
+        - "Tier 1"
+        - "Tier 2"
+
+# ── Date Validations ─────────────────────────────────────────
+- name: effective_date_format
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "effective_date IS NULL OR TRY_TO_TIMESTAMP(effective_date, 'yyyy-MM-dd') IS NOT NULL"
+      msg: "effective_date must be in yyyy-MM-dd format"
+
+- name: termination_after_effective
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: >-
+        effective_date IS NULL OR termination_date IS NULL
+        OR TO_DATE(termination_date) >= TO_DATE(effective_date)
+      msg: "termination_date must be on or after effective_date"
+
+# ── Taxonomy Code ────────────────────────────────────────────
+- name: taxonomy_code_format
+  criticality: warn
+  check:
+    function: regex_match
+    arguments:
+      column: taxonomy_code
+      regex: "^\\d{10}X$"
+      negate: false

@@ -1,0 +1,35 @@
+resources:
+  pipelines:
+    gold_tx:
+      name: "[${bundle.target}] Claims Gold - Texas"
+
+      catalog: ${var.catalog}
+      target: ${var.gold_schema}
+
+      libraries:
+        - glob:
+            include: ../src/gold/tx/transformations/**
+
+      root_path: ../src/gold/tx
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+      development: true
+
+      configuration:
+        state_code: "TX"
+        state_name: "Texas"
+        silver_schema: "${var.silver_schema}"
+        gold_schema: "${var.gold_schema}"
+        dqx_checks_path: "${var.dqx_checks_base}/../gold/common/state_reporting_checks.yml"
+
+        # TX-specific: HHSC STAR/CHIP reporting
+        tx_hhsc_program_types: "STAR,STAR+PLUS,STAR Kids,CHIP"
+        tx_timely_filing_days: "95"
+        tx_encounter_format: "837P,837I"
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"

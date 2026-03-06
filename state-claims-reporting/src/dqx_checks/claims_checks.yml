@@ -1,0 +1,134 @@
+# DQX Quality Checks — Claims Domain
+
+# ── Primary Key ──────────────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    arguments:
+      column: claim_id
+
+- criticality: error
+  check:
+    function: is_unique
+    arguments:
+      columns:
+        - claim_id
+
+# ── Required Foreign Keys ────────────────────────────────────
+- criticality: error
+  check:
+    function: is_not_null_and_not_empty
+    for_each_column:
+      - member_id
+      - provider_npi
+      - service_date
+
+# ── Financial Fields ─────────────────────────────────────────
+- name: billed_amount_positive
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "billed_amount IS NULL OR CAST(billed_amount AS DECIMAL(12,2)) >= 0"
+      msg: "billed_amount must be non-negative"
+
+- name: paid_not_exceed_billed
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: >-
+        billed_amount IS NULL OR paid_amount IS NULL
+        OR CAST(paid_amount AS DECIMAL(12,2)) <= CAST(billed_amount AS DECIMAL(12,2))
+      msg: "paid_amount should not exceed billed_amount"
+
+- name: allowed_amount_positive
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: "allowed_amount IS NULL OR CAST(allowed_amount AS DECIMAL(12,2)) >= 0"
+      msg: "allowed_amount must be non-negative"
+
+# ── Date Validations ─────────────────────────────────────────
+- name: service_date_format
+  criticality: error
+  check:
+    function: sql_expression
+    arguments:
+      expression: "service_date IS NULL OR TRY_TO_TIMESTAMP(service_date, 'yyyy-MM-dd') IS NOT NULL"
+      msg: "service_date must be in yyyy-MM-dd format"
+
+- name: service_date_not_future
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: "service_date IS NULL OR TO_DATE(service_date) <= CURRENT_DATE()"
+      msg: "service_date should not be in the future"
+
+- name: paid_after_service
+  criticality: warn
+  check:
+    function: sql_expression
+    arguments:
+      expression: >-
+        service_date IS NULL OR paid_date IS NULL
+        OR TO_DATE(paid_date) >= TO_DATE(service_date)
+      msg: "paid_date should be on or after service_date"
+
+# ── Code Validations ─────────────────────────────────────────
+- name: claim_type_valid
+  criticality: error
+  check:
+    function: is_in_list
+    arguments:
+      column: claim_type
+      allowed:
+        - "Professional"
+        - "Institutional"
+        - "Dental"
+        - "Vision"
+        - "P"
+        - "I"
+        - "D"
+        - "V"
+
+- name: claim_status_valid
+  criticality: error
+  check:
+    function: is_in_list
+    arguments:
+      column: claim_status
+      allowed:
+        - "Paid"
+        - "Denied"
+        - "Pending"
+        - "Adjusted"
+        - "Reversed"
+
+- name: diagnosis_code_format
+  criticality: warn
+  check:
+    function: regex_match
+    arguments:
+      column: diagnosis_code_1
+      regex: "^[A-Z]\\d{2}(\\.\\d{1,4})?$"
+      negate: false
+
+- name: npi_format
+  criticality: error
+  check:
+    function: regex_match
+    arguments:
+      column: provider_npi
+      regex: "^\\d{10}$"
+      negate: false
+
+# ── State Code ───────────────────────────────────────────────
+- name: state_code_present
+  criticality: warn
+  check:
+    function: is_not_null_and_not_empty
+    arguments:
+      column: state_code

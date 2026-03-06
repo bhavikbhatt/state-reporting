@@ -1,0 +1,44 @@
+resources:
+  pipelines:
+    bronze_silver_provider:
+      name: "[${bundle.target}] Claims ETL - Provider"
+
+      catalog: ${var.catalog}
+      target: ${var.silver_schema}
+
+      libraries:
+        - glob:
+            include: ../src/bronze_to_silver/transformations/**
+
+      root_path: ../src/bronze_to_silver
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+      development: true
+
+      configuration:
+        domain: "provider"
+
+        landing_path: "${var.landing_volume_base}/provider"
+        landing_format: "csv"
+        landing_schema_hints: >-
+          npi STRING, provider_type STRING, taxonomy_code STRING,
+          first_name STRING, last_name STRING, organization_name STRING,
+          specialty STRING, credential STRING, address_line1 STRING,
+          city STRING, state STRING, zip_code STRING, phone STRING,
+          accepting_new_patients STRING, network_status STRING,
+          effective_date STRING, termination_date STRING,
+          license_number STRING, license_state STRING, dea_number STRING,
+          medicaid_provider_id STRING, group_npi STRING, tax_id STRING
+
+        schema_location_base: "${var.schema_location_base}"
+        bronze_schema: "${var.bronze_schema}"
+        silver_schema: "${var.silver_schema}"
+        quarantine_schema: "${var.quarantine_schema}"
+        dqx_checks_path: "${var.dqx_checks_base}/provider_checks.yml"
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"

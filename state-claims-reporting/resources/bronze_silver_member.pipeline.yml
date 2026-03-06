@@ -1,0 +1,50 @@
+resources:
+  pipelines:
+    bronze_silver_member:
+      name: "[${bundle.target}] Claims ETL - Member"
+
+      catalog: ${var.catalog}
+      target: ${var.silver_schema}
+
+      libraries:
+        - glob:
+            include: ../src/bronze_to_silver/transformations/**
+
+      root_path: ../src/bronze_to_silver
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+      development: true
+
+      configuration:
+        # Domain identity — drives all config-based behavior in shared code
+        domain: "member"
+
+        # Source paths
+        landing_path: "${var.landing_volume_base}/member"
+        landing_format: "csv"
+        landing_schema_hints: >-
+          member_id STRING, ssn STRING, first_name STRING, last_name STRING,
+          date_of_birth STRING, gender STRING, race STRING, ethnicity STRING,
+          address_line1 STRING, address_line2 STRING, city STRING, state STRING,
+          zip_code STRING, county STRING, phone STRING, email STRING,
+          medicaid_id STRING, medicare_id STRING, plan_id STRING,
+          enrollment_start_date STRING, enrollment_end_date STRING,
+          eligibility_status STRING, pcp_npi STRING, language STRING
+
+        # Schema location for Auto Loader
+        schema_location_base: "${var.schema_location_base}"
+
+        # Target references
+        bronze_schema: "${var.bronze_schema}"
+        silver_schema: "${var.silver_schema}"
+        quarantine_schema: "${var.quarantine_schema}"
+
+        # DQX checks location
+        dqx_checks_path: "${var.dqx_checks_base}/member_checks.yml"
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"

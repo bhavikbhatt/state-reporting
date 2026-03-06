@@ -1,0 +1,45 @@
+resources:
+  pipelines:
+    bronze_silver_pharmacy:
+      name: "[${bundle.target}] Claims ETL - Pharmacy"
+
+      catalog: ${var.catalog}
+      target: ${var.silver_schema}
+
+      libraries:
+        - glob:
+            include: ../src/bronze_to_silver/transformations/**
+
+      root_path: ../src/bronze_to_silver
+
+      serverless: true
+      photon: true
+      channel: current
+      continuous: false
+      development: true
+
+      configuration:
+        domain: "pharmacy"
+
+        landing_path: "${var.landing_volume_base}/pharmacy"
+        landing_format: "csv"
+        landing_schema_hints: >-
+          rx_claim_id STRING, member_id STRING, prescriber_npi STRING,
+          pharmacy_npi STRING, fill_date STRING, ndc_code STRING,
+          drug_name STRING, generic_name STRING, drug_class STRING,
+          quantity_dispensed STRING, days_supply STRING, refill_number STRING,
+          daw_code STRING, formulary_status STRING, prior_auth_required STRING,
+          ingredient_cost STRING, dispensing_fee STRING, copay_amount STRING,
+          plan_paid_amount STRING, total_amount STRING, pharmacy_name STRING,
+          pharmacy_type STRING, mail_order_flag STRING, compound_flag STRING,
+          specialty_drug_flag STRING, state_code STRING
+
+        schema_location_base: "${var.schema_location_base}"
+        bronze_schema: "${var.bronze_schema}"
+        silver_schema: "${var.silver_schema}"
+        quarantine_schema: "${var.quarantine_schema}"
+        dqx_checks_path: "${var.dqx_checks_base}/pharmacy_checks.yml"
+
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"
